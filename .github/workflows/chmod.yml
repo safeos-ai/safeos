@@ -1,0 +1,21 @@
+name: Fix Executable Permissions
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.sh'
+      - '**.pl'
+
+jobs:
+  chmod:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set +x on scripts
+        run: |
+          find . -type f \( -name "*.sh" -o -name "*.pl" \) -exec git update-index --chmod=+x {} +
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git diff --cached --quiet || (git commit -m "chore: restore executable permissions" && git push)

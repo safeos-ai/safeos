@@ -23,11 +23,22 @@
       Module.pty = slave;
       Module['mainScriptUrlOrBlob'] = new URL("./out.js", location.href).href;
 
-      (async () => {
-          const instance = await initEmscriptenModule(Module);
-          var oldPoll = Module['TTY'].stream_ops.poll;
-          Module['TTY'].stream_ops.poll = (stream, timeout) => oldPoll.call(stream, 0);
-      })();
+      if (!window.crossOriginIsolated) {
+          xterm.write("Preparing the emulator, the page will reload once...\r\n");
+          if (!sessionStorage.getItem("demoReloaded")) {
+              sessionStorage.setItem("demoReloaded", "1");
+              setTimeout(() => location.reload(), 3000);
+          } else {
+              xterm.write("Still not ready: please press F5, or try Chrome or Edge.\r\n");
+          }
+      } else {
+          sessionStorage.removeItem("demoReloaded");
+          (async () => {
+              const instance = await initEmscriptenModule(Module);
+              var oldPoll = Module['TTY'].stream_ops.poll;
+              Module['TTY'].stream_ops.poll = (stream, timeout) => oldPoll.call(stream, 0);
+          })();
+      }
     </script>
   </body>
 </html>

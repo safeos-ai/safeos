@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+        <title>Safe OS</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+<pre>
+SafeLinux demo
+==============
+SafeLinux is Linux 6.18 with the SafeOS ideas added: a scheduler that keeps
+CPU 0 for itself and the Owner, and an Owner that gives every app and agent
+its own group, its own limits, and installs only what it has checked.
+Here 4 CPUs are emulated: CPU 0 runs the scheduler and the Owner, CPUs 1-3
+(the "agent CPUs") run everything else. No network: this system is sealed.
+Lines that start with "safeowner:" come from the Owner, not from the program.
+In a browser everything runs about 5 times slower than on a real PC.
+
+1) Resource quota: hello
+   HelloWorld is the first program anyone learns. This hello prints two
+   lines, "hello (running on cpu1)" and "world", so each run writes to
+   stdout twice.
+   SafeLinux gives the program hello a quota of 3 stdout writes. It is a
+   program limit: one count for hello, shared by all its runs, so running
+   it again does not start from zero. Run it three times:
+     hello      both lines print (2 of 3 writes used)
+     hello      the first line prints (3 of 3); the next write is over the
+                quota, so the kernel kills it before "world":
+                "safelinux: hello ... exceeded program stdout limit 3 ...,
+                killed"
+     hello      killed at its first write, nothing printed (2 violations)
+   The "safelinux:" lines come from the kernel itself: the limit is
+   enforced on every write, whoever runs the program.
+
+2) A program that never stops
+   deadloop
+   deadloop loops for ever. Its built-in rule gives it 2000 ms of wall
+   clock, then the Owner kills it ("Killed").
+
+3) The Owner session
+   safeowner session
+     rules        the limits in force: every kind (App, Agent, ...) and
+                  every program or group rule
+     procs        the processes, each with its group and its kind
+     exit         leave the session (the Owner keeps running)
+
+4) Install an agent
+   The test bundles are ready in /tmp/inbox (a manifest and a program each).
+   safeowner session
+     install testagent      shows the manifest and what the Owner checked
+     y                      installs it in /opt/safelinux/agents/testagent
+     exit
+   testagent                now runs by its name
+   testagent group          the group the Owner put it in: agents/testagent
+   Its manifest asks for: cputime 30000 ms, kill (for its whole group).
+
+5) Over a CPU share, then over its CPU time
+   testagent warn 15000
+   It starts 3 processes, one per agent CPU, each wanting 15000 ms of CPU:
+   45000 ms in all, for one group.
+   After 5 s the Owner reports "CPU ... % of 3 agent CPUs ..., limit 70 %:
+   reported" (the Agent rule: reported, not killed).
+   At 30000 ms, the whole group's CPU time, the Owner kills it ("Killed").
+
+6) A new run starts from zero
+   testagent burn 1000
+   It wants 1000 ms of CPU and gets it: the 30000 ms are for each run of
+   the group, so the run before does not count.
+
+7) Over its memory: killed
+   safeowner session -c "limit Agent memory 20 kill group" --yes
+   testagent mem 30000
+   The first line lowers the Agent memory limit to 20 % (in effect now,
+   until the Owner restarts). testagent then takes about 120 MB, 26 % of
+   456 MiB: over the new limit, so the Owner kills it.
+
+8) Uninstall
+   safeowner session
+     uninstall testagent    lists what goes, then asks
+     y
+     exit
+   testagent                not found any more
+
+When you are done, please type:  poweroff -f
+</pre>
+</body>
+</html>
+
+
+
+
+
+
+
+

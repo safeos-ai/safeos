@@ -27,7 +27,7 @@
           xterm.write("Preparing the emulator, the page will reload once...\r\n");
           if (!sessionStorage.getItem("demoReloaded")) {
               sessionStorage.setItem("demoReloaded", "1");
-              setTimeout(() => location.reload(), 3000);
+              setTimeout(() => location.reload(), 2000);
           } else {
               xterm.write("Still not ready: please press F5, or try Chrome or Edge.\r\n");
           }
